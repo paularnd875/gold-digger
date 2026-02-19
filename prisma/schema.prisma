@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MailboxConnection {
+  id             String    @id @default(uuid())
+  provider       String // "microsoft" | "google"
+  emailAddress   String
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  lastSync       DateTime?
+  syncPeriodDays  Int       @default(30)
+  businessContext String?   // Context for AI classification (e.g. "Cabinet d'avocats specialise en droit des affaires")
+  status          String    @default("active") // "active" | "error" | "expired"
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  contacts               Contact[]
+  emailMetadata          EmailMetadata[]
+  contactClassifications ContactClassification[]
+  classificationFeedback ClassificationFeedback[]
+  dossiers               Dossier[]
+}
+
+model Contact {
+  id               String   @id @default(uuid())
+  mailboxId        String
+  emailAddress     String
+  firstName        String?
+  lastName         String?
+  fullName         String?
+  phoneNumber      String?
+  mobileNumber     String?
+  jobTitle         String?
+  company          String?
+  website          String?
+  linkedin         String?
+  confidenceScore  Float    @default(0)
+  source           String   @default("header") // "header" | "ai-signature" | "ai-body"
+  sourceMessageIds String[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  mailbox        MailboxConnection      @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  classification ContactClassification?
+
+  @@unique([mailboxId, emailAddress])
+}
+
+model ContactClassification {
+  id        String @id @default(uuid())
+  mailboxId String
+  contactId String @unique
+
+  // Classification IA
+  relationshipType String // CLIENT, ANCIEN_CLIENT, PROSPECT, PARTENAIRE, ADVERSAIRE, INSTITUTIONNEL, FOURNISSEUR, AUTRE
+  aiConfidence     Float    @default(0)
+  aiReasoning      String?
+  aiTags           String[] // Tags libres IA
+  aiSignals        String[] // Signaux detectes
+  isAdverse        Boolean  @default(false)
+
+  // Metriques communication
+  totalEmails      Int       @default(0)
+  emailsSent       Int       @default(0)
+  emailsReceived   Int       @default(0)
+  firstInteraction DateTime?
+  lastInteraction  DateTime?
+
+  // Review humain
+  humanType    String? // Type corrige par l'humain
+  humanTags    String[]
+  humanNote    String?
+  reviewedAt   DateTime?
+  reviewStatus String   @default("pending") // "pending" | "confirmed" | "corrected" | "skipped"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mailbox MailboxConnection @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  contact Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([mailboxId, contactId])
+}
+
+model ClassificationFeedback {
+  id                  String   @id @default(uuid())
+  mailboxId           String
+  contactEmail        String
+  contactName         String?
+  aiPredictedType     String
+  humanCorrectedType  String
+  humanNote           String?
+  emailSampleSubjects String[]
+  emailCount          Int?
+  createdAt           DateTime @default(now())
+
+  mailbox MailboxConnection @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+}
+
+model EmailMetadata {
+  id          String    @id @default(uuid())
+  mailboxId   String
+  messageId   String
+  fromEmail   String
+  fromName    String?
+  toEmails    Json // [{email, name}]
+  ccEmails    Json? // [{email, name}]
+  subject     String?
+  bodyPreview    String? // Max 200 chars — beginning of email body
+  signatureBlock String? // Extracted signature portion (end of body, citations stripped)
+  direction   String? // "sent" | "received" | "cc"
+  sentDate    DateTime?
+  receivedAt  DateTime?
+  processed   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  mailbox MailboxConnection @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@unique([mailboxId, messageId])
+}
+
+model Dossier {
+  id            String    @id @default(uuid())
+  mailboxId     String
+  dossierNumber String
+  dossierType   String?
+  dossierStatus String    @default("actif")
+  keywords      Json?
+  firstMention  DateTime?
+  lastMention   DateTime?
+  totalEmails   Int       @default(0)
+  metadata      Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  mailbox MailboxConnection @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@unique([mailboxId, dossierNumber])
+}

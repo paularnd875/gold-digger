@@ -1,65 +1,137 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState } from "react";
+import AdminLayout from "@/components/AdminLayout";
+
+export default function HomePage() {
+  const [provider, setProvider] = useState<"microsoft" | "google" | null>(null);
+  const [period, setPeriod] = useState(30);
+  const [businessContext, setBusinessContext] = useState("");
+
+  function startOAuth() {
+    if (!provider) return;
+    // Store context + period in cookies before OAuth redirect — callback will read them
+    document.cookie = `gd-business-context=${encodeURIComponent(businessContext)}; path=/; max-age=600`;
+    document.cookie = `gd-period=${period}; path=/; max-age=600`;
+    const route = provider === "microsoft" ? "/auth/microsoft" : "/auth/gmail";
+    window.location.href = route;
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <AdminLayout>
+      <div className="max-w-lg mx-auto mt-12">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-[#1a1a1a] mb-2">
+            Gold Digger
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-sm text-[#666]">
+            Intelligence contacts automatisee.
+            <br />
+            Connecte ta boite mail, on s&apos;occupe du reste.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <div className="bg-white rounded-xl border border-[#e5e5e5] p-6 space-y-6">
+          {/* Business context */}
+          <div>
+            <p className="text-xs text-[#999] uppercase tracking-wider font-semibold mb-3">
+              1. Decris ton activite
+            </p>
+            <textarea
+              value={businessContext}
+              onChange={(e) => setBusinessContext(e.target.value)}
+              placeholder="Ex: Cabinet d'avocats specialise en droit des affaires et contentieux commercial a Paris"
+              className="w-full px-3 py-2.5 bg-[#fafafa] border border-[#e5e5e5] rounded-lg text-sm text-[#1a1a1a] placeholder:text-[#ccc] focus:outline-none focus:ring-2 focus:ring-[#1a1a1a] resize-none"
+              rows={2}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <p className="text-[10px] text-[#bbb] mt-1">
+              Ce contexte sera utilise par l&apos;IA pour classifier tes contacts. Plus c&apos;est precis, mieux c&apos;est.
+            </p>
+          </div>
+
+          {/* Provider selection */}
+          <div>
+            <p className="text-xs text-[#999] uppercase tracking-wider font-semibold mb-3">
+              2. Choisis ton provider
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setProvider("microsoft")}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  provider === "microsoft"
+                    ? "border-[#1a1a1a] bg-[#fafafa]"
+                    : "border-[#e5e5e5] hover:border-[#ccc]"
+                }`}
+              >
+                <p className="text-sm font-semibold text-[#1a1a1a]">
+                  Office 365
+                </p>
+                <p className="text-xs text-[#999] mt-0.5">
+                  Microsoft Outlook
+                </p>
+              </button>
+              <button
+                onClick={() => setProvider("google")}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  provider === "google"
+                    ? "border-[#1a1a1a] bg-[#fafafa]"
+                    : "border-[#e5e5e5] hover:border-[#ccc]"
+                }`}
+              >
+                <p className="text-sm font-semibold text-[#1a1a1a]">Gmail</p>
+                <p className="text-xs text-[#999] mt-0.5">Google Workspace</p>
+              </button>
+            </div>
+          </div>
+
+          {/* Period selection */}
+          <div>
+            <p className="text-xs text-[#999] uppercase tracking-wider font-semibold mb-3">
+              3. Periode d&apos;analyse
+            </p>
+            <div className="flex gap-2">
+              {[7, 14, 30, 60, 90, 180].map((days) => (
+                <button
+                  key={days}
+                  onClick={() => setPeriod(days)}
+                  className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    period === days
+                      ? "bg-[#1a1a1a] text-white"
+                      : "bg-[#f5f5f5] text-[#666] hover:bg-[#eee]"
+                  }`}
+                >
+                  {days}j
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Submit */}
+          <button
+            onClick={startOAuth}
+            disabled={!provider || !businessContext.trim()}
+            className="w-full py-3 bg-amber-500 text-white rounded-xl text-sm font-semibold hover:bg-amber-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            Documentation
+            Connecter la boite mail
+          </button>
+
+          {!businessContext.trim() && (
+            <p className="text-xs text-amber-600 text-center -mt-3">
+              Remplis le contexte metier avant de continuer
+            </p>
+          )}
+        </div>
+
+        {/* Existing mailboxes */}
+        <div className="mt-6 text-center">
+          <a
+            href="/admin"
+            className="text-xs text-[#999] hover:text-[#666] underline"
+          >
+            Gerer les mailboxes existantes
           </a>
         </div>
-      </main>
-    </div>
+      </div>
+    </AdminLayout>
   );
 }

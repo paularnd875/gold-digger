@@ -9,7 +9,14 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.76.0",
+    "@microsoft/microsoft-graph-client": "^3.0.7",
+    "@prisma/client": "^6.19.2",
+    "axios": "^1.13.5",
+    "googleapis": "^171.4.0",
     "next": "16.1.6",
+    "openai": "^6.22.0",
+    "prisma": "^6.19.2",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
